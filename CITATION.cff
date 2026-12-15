@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use decision-diff, please cite it as below."
+title: "decision-diff: decision-level validation of data migrations"
+type: software
+authors:
+  - family-names: Song
+    given-names: Suying
+version: 0.1.0
+date-released: 2026-12-15
+license: MIT
+repository-code: "https://github.com/elizabethssy89/decision-diff"
+keywords:
+  - data migration
+  - reconciliation
+  - data validation
+  - sampling
+  - dbt

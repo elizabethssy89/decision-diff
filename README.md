@@ -1,0 +1,189 @@
+# decision-diff
+
+**Check that a data migration keeps business decisions, not only rows and totals.**
+
+When pricing, billing or eligibility logic moves from legacy SQL, spreadsheets and
+macros to a cloud data platform, the migration is usually signed off on reconciliation:
+row counts match, keys are unique, column totals agree within 0.1%. Those checks can all
+pass while a minimum charge starts applying to different customers, an approval flag
+flips, or a price crosses a band edge. `decision-diff` compares the decisions
+themselves, record by record, and tells you how many records to check by hand and
+whether a "smart" sample is worth building.
+
+```text
+$ decision-diff compare legacy.csv new.csv --key quote_id --decision price_band \
+    --decision min_charge_applied:flag --decision needs_approval:flag \
+    --decision total_price:amount:0.005 --sum total_price
+
+Records compared: 5,000. Records with a changed decision: 58.
+
+| Decision           | Kind     | Changed | Share |
+|--------------------|----------|--------:|------:|
+| price_band         | category |       0 | 0.00% |
+| min_charge_applied | flag     |      58 | 1.16% |
+| needs_approval     | flag     |       0 | 0.00% |
+| total_price        | amount   |      58 | 1.16% |
+
+Data-level reconciliation
+| Check              | Legacy     | New        | Passed |
+|--------------------|-----------:|-----------:|--------|
+| row count          | 5,000      | 5,000      | yes    |
+| distinct keys      | 5,000      | 5,000      | yes    |
+| sum of total_price | 966,579.97 | 966,473.01 | yes    |
+
+Reconciliation passed, but decisions changed: the checks above would not have caught this.
+```
+
+(Output of the bundled synthetic example, slightly condensed.)
+
+## Install
+
+```bash
+pip install decision-diff        # Python 3.9+, depends only on pandas
+```
+
+From source: `pip install -e ".[dev]"` in a clone of this repository.
+
+## What it does
+
+| Command / function | Question it answers |
+|---|---|
+| `compare` | Which records changed a decision, and would reconciliation have noticed? |
+| `sample` | Which records should a person check? Random, or closest to a decision boundary and spread across blocks. |
+| `sample-size` | How many random records catch a fault that changes k of N records, with 95% probability? |
+| `optimal` | How many random records are worth checking, given what a missed decision costs? |
+| `threshold` | How much better than random must a targeted sample be to be worth building? |
+
+### 1. Compare decisions
+
+```python
+import pandas as pd
+from decision_diff import Decision, compare, reconcile
+
+legacy = pd.read_csv("legacy.csv")
+new = pd.read_csv("new.csv")
+
+result = compare(legacy, new, key="quote_id", decisions=[
+    Decision("price_band"),                          # equal values only
+    Decision("needs_approval", kind="flag"),         # True/False, 1/0, Y/N ...
+    Decision("total_price", kind="amount", tolerance=0.005),
+])
+result.summary          # per decision: compared, changed, share
+result.changes          # one row per changed decision: key, decision, legacy, new
+result.missing_keys     # keys only in the legacy table
+result.extra_keys       # keys only in the new table
+print(result.to_markdown())
+
+reconcile(legacy, new, key="quote_id", sum_columns=["total_price"]).passed
+```
+
+The key must be unique in both tables. If the new platform issues new identifiers,
+join a crosswalk to the legacy key first: comparing by the new key hides duplicated
+records and reports harmless re-keying as a change.
+
+### 2. Choose records to inspect
+
+```python
+from decision_diff import boundary_sample, random_sample
+
+random_sample(new, 50, seed=1)
+
+boundary_sample(
+    new, 50,
+    boundaries={"pre_min_price": [75.0], "total_price": [150, 500, 1500]},
+    blocks=["market", "week"],
+    seed=1,
+)
+```
+
+`boundary_sample` ranks records by their relative distance to the nearest threshold
+and takes them in rounds across blocks, so every market × week is visited before any
+gives a second record.
+
+**Start with a random sample.** In two pre-registered studies by the author (below),
+neither a risk score nor a boundary-and-coverage sample added more to reconciliation
+than a random sample of the same size by a useful margin. Use `boundary_sample` beside
+a random sample, and run `threshold` first.
+
+### 3. How many records?
+
+```bash
+$ decision-diff sample-size --records 6000 --affected 120
+Inspect 147 random records: P(at least one of 120 changed records in the sample) = 0.951.
+
+$ decision-diff optimal --incidence 0.01 --decisions 60 --loss-ratio 100 --coverage 0.8
+Inspect 248 random records (value index 12.1); they catch such a fault with probability 0.917.
+
+$ decision-diff optimal --incidence 0.001 --decisions 6 --loss-ratio 100 --coverage 0.8
+Random sampling does not pay for this fault class (value index 0.12 <= 1): the expected
+loss it prevents is below the cost of the inspections.
+```
+
+`optimal` minimises inspection cost plus the expected loss from a fault that both the
+existing checks and the sample miss. `--loss-ratio` is the cost of one undetected
+decision change divided by the cost of inspecting one record. Random sampling for a
+class of faults pays only if loss-ratio × (1 − coverage) × N × p² > 1, so very rare
+faults are seldom worth hunting by sampling.
+
+### 4. Is a targeted sample worth building?
+
+```bash
+$ decision-diff threshold --coverage 0.77 --gain 0.02
+With the existing check catching 77% of faults, a targeted sample needs to beat a random
+sample of the same size by 0.087 (detection probability) on the faults that check misses,
+to gain 0.020 overall.
+```
+
+Once reconciliation is in place, a second check only adds on the faults reconciliation
+misses: overall gain = (1 − coverage) × advantage there. With reconciliation catching
+77% of faults, a 2-point gain needs about a 9-point advantage on the rest. Estimate that
+advantage before investing in a scoring model.
+
+## Use in CI
+
+`--fail-on-change` exits with status 1 when any decision changed, and the report is
+appended to the GitHub Actions job summary when `GITHUB_STEP_SUMMARY` is set:
+
+```yaml
+- run: pip install decision-diff
+- run: >
+    decision-diff compare legacy.csv new.csv --key quote_id
+    --decision needs_approval:flag --decision total_price:amount:0.005
+    --sum total_price --fail-on-change --out changed_decisions.csv
+```
+
+## Try it
+
+```bash
+python examples/make_example.py     # synthetic quotes, ids start with SYN-
+decision-diff compare examples/data/legacy.csv examples/data/new.csv --key quote_id \
+  --decision price_band --decision min_charge_applied:flag \
+  --decision needs_approval:flag --decision total_price:amount:0.005 --sum total_price
+```
+
+The example migration tests the minimum charge before the fuel surcharge instead of
+after it. Totals move by about 0.01%, inside a 0.1% tolerance, and 58 of 5,000 quotes
+change their minimum-charge decision.
+
+## Background
+
+The methods come from research on validating pricing-system migrations by Suying Song:
+an open benchmark with a legacy and a dbt implementation of the same pricing rules,
+and two pre-registered confirmatory studies on generated and real-world faults. In that
+benchmark, data-level reconciliation missed 20–23% of the faults that changed a business
+decision, and a small random sample of records closed about half of the gap. The paper
+is in preparation; this section will link to it.
+
+## Citing
+
+See [`CITATION.cff`](CITATION.cff), or use GitHub's "Cite this repository" button.
+
+## Contributing
+
+Issues and pull requests are welcome, especially reports of migration faults that
+reconciliation missed in practice (anonymised), and adapters for other table sources.
+Run `pytest` and `ruff check .` before opening a pull request.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

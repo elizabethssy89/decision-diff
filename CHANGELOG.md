@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+First version.
+
+* `compare`: decision-level comparison of two tables (category, flag and amount
+  decisions; composite and renamed keys; keys present on one side only).
+* `reconcile`: row counts, distinct keys, totals within a relative tolerance, nulls.
+* `random_sample` and `boundary_sample` (closest to decision thresholds, spread
+  across blocks).
+* Calculators: `detection_probability`, `sample_size_for_detection`,
+  `optimal_random_sample`, `required_advantage`, `expected_gain`.
+* Command line `decision-diff` with `compare`, `sample`, `sample-size`, `optimal` and
+  `threshold`; `--fail-on-change` and GitHub job summary for CI.
