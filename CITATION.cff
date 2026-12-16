@@ -15,3 +15,10 @@ keywords:
   - data validation
   - sampling
   - dbt
+references:
+  - type: article
+    title: "When Reconciliation Is Not Enough: Detecting Decision-Changing Faults in Pricing-System Migrations"
+    authors:
+      - family-names: Song
+        given-names: Suying
+    status: in-preparation

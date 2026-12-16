@@ -176,8 +176,21 @@ The methods come from research on validating pricing-system migrations by Suying
 an open benchmark with a legacy and a dbt implementation of the same pricing rules,
 and two pre-registered confirmatory studies on generated and real-world faults. In that
 benchmark, data-level reconciliation missed 20–23% of the faults that changed a business
-decision, and a small random sample of records closed about half of the gap. The paper
-is in preparation; this section will link to it.
+decision, and a small random sample of records closed about half of the gap.
+
+> Song, S. *When Reconciliation Is Not Enough: Detecting Decision-Changing Faults in
+> Pricing-System Migrations.* Manuscript in preparation.
+
+The manuscript, the benchmark and the two OSF pre-registrations will be linked here
+when they are public. How the package maps to the paper:
+
+| Package | Paper |
+|---|---|
+| `compare`, `reconcile` | decision consistency vs. data-level reconciliation (sections 3 and 6.2) |
+| `sample_size_for_detection`, `detection_probability` | sample sizes for a random quote sample (section 10, item 2) |
+| `optimal_random_sample` | the closed-form rule for random sampling (section 8.2) |
+| `required_advantage`, `expected_gain` | the decomposition and the threshold delta / (1 - pi) (section 7.5) |
+| `boundary_sample` | boundary-and-coverage targeting, tested in the second registered study (section 7.6) |
 
 ## Citing
 

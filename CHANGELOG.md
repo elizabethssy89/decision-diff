@@ -3,6 +3,8 @@
 ## Unreleased
 
 * README: PyPI, Python version, CI and license badges.
+* README and CITATION.cff: reference to the research paper and how the package maps
+  to it.
 
 ## 0.1.0 (2026-12-15)
 
