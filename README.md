@@ -39,7 +39,7 @@ Reconciliation passed, but decisions changed: the checks above would not have ca
 ## Install
 
 ```bash
-pip install decision-diff        # Python 3.9+, depends only on pandas
+pip install decision-diff        # Python 3.10+, depends only on pandas
 ```
 
 From source: `pip install -e ".[dev]"` in a clone of this repository.
