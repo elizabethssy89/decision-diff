@@ -5,6 +5,8 @@
 * README: PyPI, Python version, CI and license badges.
 * README and CITATION.cff: reference to the research paper and how the package maps
   to it.
+* README and CITATION.cff: link to the open benchmark on GitHub and Zenodo
+  (https://doi.org/10.5281/zenodo.25309285).
 
 ## 0.1.0 (2026-12-15)
 

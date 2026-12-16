@@ -22,3 +22,11 @@ references:
       - family-names: Song
         given-names: Suying
     status: in-preparation
+  - type: software
+    title: "When Reconciliation Is Not Enough: A Decision-Aware Validation Benchmark for Pricing-System Migrations"
+    authors:
+      - family-names: Song
+        given-names: Suying
+    version: 1.0.0
+    doi: 10.5281/zenodo.25309285
+    repository-code: "https://github.com/elizabethssy89/decision-aware-migration-benchmark"

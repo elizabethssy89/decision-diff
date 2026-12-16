@@ -181,8 +181,14 @@ decision, and a small random sample of records closed about half of the gap.
 > Song, S. *When Reconciliation Is Not Enough: Detecting Decision-Changing Faults in
 > Pricing-System Migrations.* Manuscript in preparation.
 
-The manuscript, the benchmark and the two OSF pre-registrations will be linked here
-when they are public. How the package maps to the paper:
+The benchmark (code, synthetic data, protocols and all results) is open:
+
+> Song, S. (2026). *When Reconciliation Is Not Enough: A Decision-Aware Validation
+> Benchmark for Pricing-System Migrations* (Version 1.0.0). Zenodo.
+> https://doi.org/10.5281/zenodo.25309285 ·
+> [GitHub](https://github.com/elizabethssy89/decision-aware-migration-benchmark)
+
+The manuscript will be linked here when it is public. How the package maps to the paper:
 
 | Package | Paper |
 |---|---|
