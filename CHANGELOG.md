@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## Unreleased
+
+* README: PyPI, Python version, CI and license badges.
+
+## 0.1.0 (2026-12-15)
 
 First version.
 

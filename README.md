@@ -1,5 +1,10 @@
 # decision-diff
 
+[![PyPI](https://img.shields.io/pypi/v/decision-diff)](https://pypi.org/project/decision-diff/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://pypi.org/project/decision-diff/)
+[![CI](https://github.com/elizabethssy89/decision-diff/actions/workflows/ci.yml/badge.svg)](https://github.com/elizabethssy89/decision-diff/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **Check that a data migration keeps business decisions, not only rows and totals.**
 
 When pricing, billing or eligibility logic moves from legacy SQL, spreadsheets and
