@@ -14,14 +14,15 @@ from decision_diff.budget import (
 )
 from decision_diff.compare import CompareResult, Decision, compare
 from decision_diff.reconcile import ReconcileResult, reconcile
-from decision_diff.sampling import boundary_sample, random_sample
+from decision_diff.sampling import block_random_sample, boundary_sample, random_sample
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "CompareResult",
     "Decision",
     "ReconcileResult",
+    "block_random_sample",
     "boundary_sample",
     "compare",
     "detection_probability",

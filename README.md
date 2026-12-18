@@ -54,7 +54,7 @@ From source: `pip install -e ".[dev]"` in a clone of this repository.
 | Command / function | Question it answers |
 |---|---|
 | `compare` | Which records changed a decision, and would reconciliation have noticed? |
-| `sample` | Which records should a person check? Random, or closest to a decision boundary and spread across blocks. |
+| `sample` | Which records should a person check? Random, random but spread across blocks, or closest to a decision boundary. |
 | `sample-size` | How many random records catch a fault that changes k of N records, with 95% probability? |
 | `optimal` | How many random records are worth checking, given what a missed decision costs? |
 | `threshold` | How much better than random must a targeted sample be to be worth building? |
@@ -89,9 +89,11 @@ records and reports harmless re-keying as a change.
 ### 2. Choose records to inspect
 
 ```python
-from decision_diff import boundary_sample, random_sample
+from decision_diff import block_random_sample, boundary_sample, random_sample
 
 random_sample(new, 50, seed=1)
+
+block_random_sample(new, 50, blocks=["market", "week"], seed=1)
 
 boundary_sample(
     new, 50,
@@ -105,10 +107,15 @@ boundary_sample(
 and takes them in rounds across blocks, so every market × week is visited before any
 gives a second record.
 
+`block_random_sample` draws distinct blocks at random and one random record from each.
+From the command line, `--block` without `--boundary` gives this sample.
+
 **Start with a random sample.** In two pre-registered studies by the author (below),
 neither a risk score nor a boundary-and-coverage sample added more to reconciliation
-than a random sample of the same size by a useful margin. Use `boundary_sample` beside
-a random sample, and run `threshold` first.
+than a random sample of the same size by a useful margin. A block-balanced random
+sample did as well as the boundary sample and needs no thresholds, so it is the
+baseline a targeted design has to beat. If you build one, use it beside a random
+sample, and run `threshold` first.
 
 ### 3. How many records?
 
@@ -126,9 +133,13 @@ loss it prevents is below the cost of the inspections.
 
 `optimal` minimises inspection cost plus the expected loss from a fault that both the
 existing checks and the sample miss. `--loss-ratio` is the cost of one undetected
-decision change divided by the cost of inspecting one record. Random sampling for a
-class of faults pays only if loss-ratio × (1 − coverage) × N × p² > 1, so very rare
-faults are seldom worth hunting by sampling.
+decision change divided by the cost of inspecting one record. `--incidence` is the
+share of records the fault affects in any output (k/N), which is what a sample can see;
+`--decisions` is the number of records whose decision changes (D), which is what a miss
+costs. Random sampling for a class of faults pays only if
+loss-ratio × (1 − coverage) × D × k/N > 1. When every affected record also changes a
+decision this is loss-ratio × (1 − coverage) × N × p² > 1, so very rare faults are
+seldom worth hunting by sampling.
 
 ### 4. Is a targeted sample worth building?
 
@@ -176,10 +187,10 @@ The methods come from research on validating pricing-system migrations by Suying
 an open benchmark with a legacy and a dbt implementation of the same pricing rules,
 and two pre-registered confirmatory studies on generated and real-world faults. In that
 benchmark, data-level reconciliation missed 20–23% of the faults that changed a business
-decision, and a small random sample of records closed about half of the gap.
+decision, and a small random sample of records closed more than half of the gap.
 
-> Song, S. *When Reconciliation Is Not Enough: Detecting Decision-Changing Faults in
-> Pricing-System Migrations.* Manuscript in preparation.
+> Song, S. *When Better Checks Add Less: Conditional Complementarity in
+> Decision-System Validation.* Manuscript in preparation.
 
 The benchmark (code, synthetic data, protocols and all results) is open:
 
@@ -192,11 +203,12 @@ The manuscript will be linked here when it is public. How the package maps to th
 
 | Package | Paper |
 |---|---|
-| `compare`, `reconcile` | decision consistency vs. data-level reconciliation (sections 3 and 6.2) |
-| `sample_size_for_detection`, `detection_probability` | sample sizes for a random quote sample (section 10, item 2) |
-| `optimal_random_sample` | the closed-form rule for random sampling (section 8.2) |
-| `required_advantage`, `expected_gain` | the decomposition and the threshold delta / (1 - pi) (section 7.5) |
-| `boundary_sample` | boundary-and-coverage targeting, tested in the second registered study (section 7.6) |
+| `compare`, `reconcile` | decision consistency vs. data-level reconciliation (sections 3.1, 3.2 and 5.1) |
+| `sample_size_for_detection`, `detection_probability` | sample sizes for a random record sample (section 8.3) |
+| `optimal_random_sample` | when random sampling pays, and how much (section 7.2) |
+| `required_advantage`, `expected_gain` | the decomposition and the threshold delta / (1 - pi) (sections 3.4 and 6.3) |
+| `boundary_sample` | boundary-and-coverage targeting, tested in the second registered study (section 6) |
+| `block_random_sample` | the block-balanced random baseline (section 6.4) |
 
 ## Citing
 

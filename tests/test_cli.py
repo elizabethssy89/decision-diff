@@ -2,6 +2,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 from decision_diff.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,3 +42,12 @@ def test_bad_input_returns_2(tmp_path, capsys):
     p = tmp_path / "t.csv"
     p.write_text("id,c\n1,a\n1,b\n")
     assert main(["compare", str(p), str(p), "--key", "id", "--decision", "c"]) == 2
+
+
+def test_sample_with_block_only_is_block_random(tmp_path):
+    src = tmp_path / "t.csv"
+    pd.DataFrame({"id": range(12), "market": list("aaaabbbbcccc")}).to_csv(src, index=False)
+    out = tmp_path / "s.csv"
+    assert main(["sample", str(src), "--n", "3", "--block", "market", "--seed", "1",
+                 "--out", str(out)]) == 0
+    assert sorted(pd.read_csv(out).market) == ["a", "b", "c"]

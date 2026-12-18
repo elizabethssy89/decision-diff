@@ -11,7 +11,7 @@ import pandas as pd
 from decision_diff import budget
 from decision_diff.compare import Decision, compare
 from decision_diff.reconcile import reconcile
-from decision_diff.sampling import boundary_sample, random_sample
+from decision_diff.sampling import block_random_sample, boundary_sample, random_sample
 
 
 def _read(path: str) -> pd.DataFrame:
@@ -67,6 +67,8 @@ def _cmd_sample(a) -> int:
     df = _read(a.table)
     if a.boundary:
         out = boundary_sample(df, a.n, dict(a.boundary), blocks=a.block, seed=a.seed)
+    elif a.block:
+        out = block_random_sample(df, a.n, a.block, seed=a.seed)
     else:
         out = random_sample(df, a.n, seed=a.seed)
     if a.out:
@@ -131,20 +133,24 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--n", type=int, required=True)
     s.add_argument("--boundary", action="append", type=_boundary,
                    help="column=t1,t2 : sample records closest to these thresholds")
-    s.add_argument("--block", action="append", help="spread the sample across this column")
+    s.add_argument("--block", action="append",
+                   help="spread the sample across this column (alone: block-balanced random)")
     s.add_argument("--seed", type=int)
     s.add_argument("--out")
     s.set_defaults(func=_cmd_sample)
 
     z = sub.add_parser("sample-size", help="random sample needed to catch a fault")
     z.add_argument("--records", type=int, required=True, help="N, records in the output")
-    z.add_argument("--affected", type=int, required=True, help="k, records the fault changes")
+    z.add_argument("--affected", type=int, required=True,
+                   help="k, records that differ in any output")
     z.add_argument("--confidence", type=float, default=0.95)
     z.set_defaults(func=_cmd_sample_size)
 
     o = sub.add_parser("optimal", help="cost-minimising random sample for a fault class")
-    o.add_argument("--incidence", type=float, required=True, help="p, share of records changed")
-    o.add_argument("--decisions", type=float, required=True, help="D, decisions changed")
+    o.add_argument("--incidence", type=float, required=True,
+                   help="p = k/N, share of records that differ in any output")
+    o.add_argument("--decisions", type=float, required=True,
+                   help="D, records whose decision changes")
     o.add_argument("--loss-ratio", type=float, required=True,
                    help="cost of a missed decision / cost of inspecting one record")
     o.add_argument("--coverage", type=float, default=0.0,

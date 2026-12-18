@@ -4,8 +4,9 @@ All functions are closed-form or exact; none needs data beyond the counts you pa
 
 Notation:
     N    records in the output (quotes, invoices, policies ...);
-    k    records a fault changes, p = k / N its incidence;
-    D    decisions the fault changes (D <= k);
+    k    records the fault affects (any output differs, so inspecting one reveals the
+         fault), p = k / N;
+    D    records whose decision the fault changes (D <= k);
     B    records inspected;
     pi   share of faults that the existing check (reconciliation) already catches;
     lam  cost of one undetected decision change, in units of the cost of inspecting one
@@ -88,12 +89,21 @@ def optimal_random_sample(
 
         B* = ln[lam (1 - pi) D (-ln(1 - p))] / (-ln(1 - p)),
 
-    and B* = 0 when the bracket is at most 1. Since D is about N p and -ln(1 - p) about
-    p, sampling for a class pays only if lam (1 - pi) N p^2 > 1: the value of hunting a
-    fault by random sampling grows with the square of its incidence.
+    and B* = 0 when the bracket is at most 1. The first inspected record catches the
+    fault with probability k / N, and each further record adds no more than the one
+    before, so sampling for a class pays at all only if
 
-    incidence:          p, the share of records the fault changes (0 < p < 1);
-    decisions_changed:  D, the decisions it changes;
+        lam (1 - pi) D k / N > 1.
+
+    The returned ``value_index`` is lam (1 - pi) D (-ln(1 - p)), the same quantity with
+    -ln(1 - p) in place of p. The value of hunting a fault class grows with the product
+    of the decisions it changes (the loss) and the share of records it affects (the
+    chance of finding it). Only when every affected record also changes a decision
+    (D = k = N p) does this become lam (1 - pi) N p^2 > 1.
+
+    incidence:          p = k / N, the share of records the fault affects in any output
+                        (0 < p < 1); not the share whose decision changes;
+    decisions_changed:  D, the records whose decision it changes;
     loss_ratio:         lam (see the module docstring);
     coverage:           pi, the probability that the existing check catches it;
     n_total:            if given, B* is capped at N.

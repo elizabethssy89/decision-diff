@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from decision_diff import boundary_sample, random_sample
+from decision_diff import block_random_sample, boundary_sample, random_sample
 from decision_diff.sampling import boundary_distance
 
 
@@ -42,3 +42,33 @@ def test_random_sample_size_and_seed():
     assert len(random_sample(t, 5, seed=3)) == 5
     assert random_sample(t, 5, seed=3).id.tolist() == random_sample(t, 5, seed=3).id.tolist()
     assert len(random_sample(t, 50)) == len(t)
+
+
+def test_block_random_takes_distinct_blocks_first():
+    out = block_random_sample(table(), 3, ["block"], seed=4)
+    assert sorted(out.block) == ["a", "b", "c"]
+    assert list(out.columns) == list(table().columns)
+
+
+def test_block_random_rounds_and_seed():
+    t = table()
+    out = block_random_sample(t, 5, ["block"], seed=2)
+    assert len(out) == 5 and out.id.is_unique
+    assert set(out.block) == {"a", "b", "c"}
+    assert out.id.tolist() == block_random_sample(t, 5, ["block"], seed=2).id.tolist()
+    assert len(block_random_sample(t, 50, ["block"])) == len(t)
+
+
+def test_block_random_choice_of_blocks_is_uniform():
+    t = pd.DataFrame({"id": range(40), "block": [i // 4 for i in range(40)]})
+    counts = pd.Series(0, index=range(10))
+    for s in range(2000):
+        counts[block_random_sample(t, 3, ["block"], seed=s).block.unique()] += 1
+    assert (counts / 2000).between(0.25, 0.35).all()      # 3 of 10 blocks: 0.30 each
+
+
+def test_block_random_needs_blocks():
+    with pytest.raises(ValueError):
+        block_random_sample(table(), 2, [])
+    with pytest.raises(KeyError):
+        block_random_sample(table(), 2, ["region"])

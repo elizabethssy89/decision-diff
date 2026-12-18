@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: Song
     given-names: Suying
-version: 0.1.0
-date-released: 2026-12-15
+version: 0.2.0
+date-released: 2026-12-18
 license: MIT
 repository-code: "https://github.com/elizabethssy89/decision-diff"
 keywords:
@@ -17,7 +17,7 @@ keywords:
   - dbt
 references:
   - type: article
-    title: "When Reconciliation Is Not Enough: Detecting Decision-Changing Faults in Pricing-System Migrations"
+    title: "When Better Checks Add Less: Conditional Complementarity in Decision-System Validation"
     authors:
       - family-names: Song
         given-names: Suying
